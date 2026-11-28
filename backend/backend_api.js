@@ -4,6 +4,8 @@ const { MongoClient, ObjectId } = require("mongodb");
 const cors = require("cors");
 const http = require("http");
 const https = require("https");
+const fs = require("fs");
+const path = require("path");
 const { URL } = require("url");
 
 const app = express();
@@ -1525,6 +1527,34 @@ async function getAllMergedClientsSnapshot(connectedClients, clientOverrides, de
   return result;
 }
 
+function registerVoltixWeb(app) {
+  const webRoot = process.env.VOLTIX_WEB_ROOT
+    ? path.resolve(process.env.VOLTIX_WEB_ROOT)
+    : path.join(__dirname, "voltix-web");
+  const indexFile = path.join(webRoot, "index.html");
+  if (!fs.existsSync(indexFile)) {
+    console.log(`Voltix web app not deployed (${webRoot})`);
+    return;
+  }
+
+  app.use(express.static(webRoot, {
+    index: "index.html",
+    setHeaders(res, filePath) {
+      if (filePath.endsWith(`${path.sep}sw.js`) || filePath.endsWith(`${path.sep}index.html`)) {
+        res.setHeader("Cache-Control", "no-cache");
+      }
+    },
+  }));
+  app.use((req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") return next();
+    if (req.path.startsWith("/api/")) return next();
+    res.sendFile(indexFile, (error) => {
+      if (error) next(error);
+    });
+  });
+  console.log(`Voltix web app served from ${webRoot}`);
+}
+
 async function startServer() {
   try {
     await client.connect();
@@ -2586,6 +2616,7 @@ async function startServer() {
     // ────────────────────────────────────────────────────────────────────────
 
     require("./unified_solar_routes.js").registerUnifiedSolarRoutes(app, client.db(dbName));
+    registerVoltixWeb(app);
 
     app.listen(port, () => {
       console.log(`API Server running on port ${port}`);
