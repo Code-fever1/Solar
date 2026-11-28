@@ -17,6 +17,7 @@ import { EnergyProvider } from "@/context/EnergyContext";
 import { IdleProvider, useIdle } from "@/context/IdleContext";
 import { SceneThemeProvider, useSceneTheme } from "@/context/SceneThemeContext";
 import { DevOverlayPreview } from "@/components/DevOverlayPreview";
+import { WebInstallHint } from "@/components/WebInstallHint";
 import { prefersReducedMotion, startMotionPreferences, subscribeReduceMotion } from "@/lib/motion";
 import { SOLAR_LIVE_URL } from "@/config/api";
 import { hasOverlayPermission, startOverlay, stopOverlay } from "@/native/FloatingOverlay";
@@ -109,6 +110,7 @@ export default function RootLayout() {
             <IdleTouchGate>
             <View style={{ flex: 1 }}>
             <AppStack />
+            <WebInstallHint />
             {__DEV__ ? <DevOverlayPreview /> : null}
             </View>
             </IdleTouchGate>

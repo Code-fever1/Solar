@@ -13,6 +13,7 @@ import { EnergyIntelligenceCard } from "./EnergyIntelligenceCard";
 import { LiveEnergyScene } from "./LiveEnergyScene";
 import { EnergyReceivedCard, EnergyUsedCard } from "./NewDashboardCards";
 import { OpsGuideSheet, SEVERITY_COLOR } from "./OpsGuideCard";
+import { SmartDevicesCard } from "./SmartDevicesCard";
 
 
 type FlowPoint = { timestamp: number; solarKw: number | null; gridKw: number | null; loadKw: number | null };
@@ -428,15 +429,18 @@ export const NewDashboard = memo(function NewDashboard({ isTabFocused = true }: 
   );
   const helpColor = SEVERITY_COLOR[opsGuide.severity];
   const openHelp = () => setHelpOpen(true);
+  const liveHomeLoadW = Math.round(
+    gridFlow?.homeW || (!inverterOff && inverter.loadW) || (!gridOffline && tomznLive.powerW) || 0,
+  );
 
   return <View style={styles.screen}><Image source={heroScene.source} style={{ position: "absolute", top: 0, left: 0, width, height }} resizeMode="stretch" /><LinearGradient colors={["rgba(0,0,0,0.25)", "rgba(0,0,0,0.1)", "rgba(0,0,0,0.4)"]} locations={[0, 0.35, 1]} style={{ position: "absolute", top: 0, left: 0, width, height }} />
     <View style={{ position: "absolute", top: 0, left: 0, width: "100%", height: height * 0.50 }} pointerEvents="none">
       <LiveEnergyScene inverter={inverter} weather={weather} offline={isOffline} connecting={!liveReady && !isOffline} tomznLive={tomznLive} inverterOff={liveReady && inverterOff} loadStatus={home.loadStatus} normalDrawKw={home.normalDrawKw} isVisible={isLiveSceneVisible && isTabFocused} variant="hero" overlayConfig={heroScene.overlay} ups={ups} gridFlow={gridFlow} />
     </View>
-    <ScrollView ref={scrollRef} style={{ backgroundColor: "transparent" }} contentContainerStyle={[styles.content, { paddingTop: height * 0.49 }]} showsVerticalScrollIndicator={false} removeClippedSubviews={true} nestedScrollEnabled={true} scrollEventThrottle={isIdle ? 48 : 16} bounces={true} alwaysBounceVertical={true} onScroll={handleScroll}>
-    <View style={{ width: "100%", borderTopLeftRadius: 28, borderTopRightRadius: 28, minHeight: height * 0.65 }}>
+    <ScrollView ref={scrollRef} style={{ flex: 1, backgroundColor: "transparent" }} contentContainerStyle={[styles.content, { paddingTop: height * 0.49 }]} showsVerticalScrollIndicator={false} removeClippedSubviews={true} nestedScrollEnabled={true} scrollEventThrottle={isIdle ? 48 : 16} bounces={true} alwaysBounceVertical={true} onScroll={handleScroll}>
+    <View style={{ width: "100%", borderTopLeftRadius: 28, borderTopRightRadius: 28, minHeight: height * 0.65, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.12)" }}>
       <LinearGradient colors={sheetGradient.colors as [string, string, ...string[]]} locations={sheetGradient.locations as [number, number, ...number[]]} style={[StyleSheet.absoluteFill, { borderTopLeftRadius: 28, borderTopRightRadius: 28 }]} />
-      <View style={{ paddingHorizontal: 13, paddingTop: 14, paddingBottom: 24, gap: 8, alignItems: "center", width: "100%" }}>
+      <View style={{ paddingHorizontal: 13, paddingTop: 14, paddingBottom: 24, gap: 10, alignItems: "center", width: "100%" }}>
     <GlassCard style={styles.statusCard}>
       <View style={styles.statusRow}>
         <View style={styles.statusItem}>
@@ -500,7 +504,7 @@ export const NewDashboard = memo(function NewDashboard({ isTabFocused = true }: 
       />
       <EnergyUsedCard
         totalHomeUsage={home.todayUsage}
-        liveLoadW={Math.round(gridFlow?.homeW || (!inverterOff && inverter.loadW) || (!gridOffline && tomznLive.powerW) || 0)}
+        liveLoadW={liveHomeLoadW}
         peakLoadW={peakLoadW}
         vsYesterdayPercent={home.usageChangePercent ?? null}
         voltage={gridOffline || wapdaStandby ? (inverter.acOutV || inverter.gridV || 0) : (tomznLive.voltageV || inverter.gridV)}
@@ -511,6 +515,16 @@ export const NewDashboard = memo(function NewDashboard({ isTabFocused = true }: 
         cardTheme={sceneCardTheme}
       />
     </View>
+    <SmartDevicesCard
+      solarW={liveReady && !inverterOff ? Math.max(0, inverter.solarW || 0) : 0}
+      homeLoadW={liveHomeLoadW}
+      gridDirection={gridFlow?.direction ?? "idle"}
+      gridExchangeW={gridFlow?.gridExchangeW ?? 0}
+      isUps={Boolean(ups?.active)}
+      isGridOffline={gridOffline}
+      isLight={sceneIsLight}
+      cardTheme={sceneCardTheme}
+    />
     <GlassCard style={styles.chartCard}>
       <View style={styles.rowHeader}>
         <View>
